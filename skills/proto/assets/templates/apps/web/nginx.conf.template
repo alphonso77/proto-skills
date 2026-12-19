@@ -1,0 +1,12 @@
+# nginx substitutes ${API_UPSTREAM} at container start (templates/ feature of the official image).
+server {
+  listen 80;
+  root /usr/share/nginx/html;
+  index index.html;
+
+  location /api/    { proxy_pass ${API_UPSTREAM}; proxy_set_header Host $host; }
+  location /health  { proxy_pass ${API_UPSTREAM}; }
+  location /ready   { proxy_pass ${API_UPSTREAM}; }
+
+  location / { try_files $uri /index.html; }
+}

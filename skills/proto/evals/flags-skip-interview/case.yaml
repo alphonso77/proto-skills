@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: flags-skip-interview
+expected_outcome: |
+  A complete monorepo is scaffolded into ./ledger with Express, docker runtime and Railway target, no interview questions are asked, verification runs, and the report lists the decisions.

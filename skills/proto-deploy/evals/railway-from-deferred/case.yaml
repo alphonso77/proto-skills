@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: railway-from-deferred
+expected_outcome: |
+  infra/railway is added to a /proto project whose ADR 0006 was deferred; a new ADR accepts Railway and 0006 is marked superseded; no deploy command is run.

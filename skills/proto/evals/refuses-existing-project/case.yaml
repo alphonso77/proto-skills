@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: refuses-existing-project
+expected_outcome: |
+  The skill notices the working directory already holds a project and does not scaffold into it; it offers a sibling directory via --out instead.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: supersede-existing
+expected_outcome: |
+  A new ADR is created with the project's helper, the superseded ADR's status is updated, the index regenerated, and the affected design doc's Last reviewed line bumped.

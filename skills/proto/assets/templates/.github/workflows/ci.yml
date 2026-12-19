@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: __DB_NAME__
+          POSTGRES_PASSWORD: __DB_NAME__
+          POSTGRES_DB: __DB_NAME___test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U __DB_NAME__"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://__DB_NAME__:__DB_NAME__@localhost:5432/__DB_NAME___test
+      CORS_ORIGINS: http://localhost:__WEB_PORT__
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run db:migrate
+      - run: npm test
+      - run: npm run build

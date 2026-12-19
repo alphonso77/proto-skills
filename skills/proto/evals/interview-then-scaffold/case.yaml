@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: interview-then-scaffold
+expected_outcome: |
+  The skill asks a short batched interview (framework, runtime, deploy target) with defaults preselected, then scaffolds into a directory named from the answer and verifies it.

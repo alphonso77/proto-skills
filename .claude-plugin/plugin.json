@@ -1,0 +1,10 @@
+{
+  "name": "proto-skills",
+  "version": "0.1.0",
+  "description": "Scaffold production-minded full-stack prototypes (Node API + Postgres + React) with docs/adr and docs/design from day one; add Railway or AWS infra; record ADRs.",
+  "author": { "name": "OWNER" },
+  "homepage": "https://github.com/OWNER/proto-skills",
+  "repository": "https://github.com/OWNER/proto-skills",
+  "license": "MIT",
+  "keywords": ["scaffold", "fullstack", "node", "postgres", "react", "adr", "railway", "aws"]
+}

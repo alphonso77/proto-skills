@@ -1,0 +1,97 @@
+# proto-skills
+
+Three Claude Code skills for engineers who prototype with the whole lifecycle in mind:
+deployment, security, extensibility, maintenance, scalability, and documentation from the
+first commit.
+
+| Skill            | Invoke            | What it does                                                                                     |
+| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------ |
+| `proto`          | `/proto`          | Interview (or flags), then scaffold a Node + Postgres + React monorepo with `docs/adr`, `docs/design`, both dev runtimes, CI, security baseline, and a deploy-ready container contract. Verifies the result. |
+| `proto-deploy`   | `/proto-deploy`   | Adds `infra/` for Railway (`railway.json`) or AWS (CDK: VPC, RDS, Fargate, ALB, migration task) and the matching ADR. |
+| `proto-adr`      | `/proto-adr`      | Records a decision as a numbered ADR, supersedes the old one, updates the design doc and index.   |
+
+`proto` and `proto-deploy` are slash-only (`disable-model-invocation: true`) because they
+write many files. `proto-adr` can also trigger on its own when you make a decision in
+conversation.
+
+## Install
+
+**One command, user scope (your machine):**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/OWNER/proto-skills/main/install.sh | bash
+```
+
+Copies the three skills into `~/.claude/skills/`. Pin a tag with `PROTO_SKILLS_REF=v0.1.0`.
+Re-run to update, `--uninstall` to remove.
+
+**Cross-agent, from the skills ecosystem CLI** (Claude Code, Codex, Cursor and others):
+
+```bash
+npx skills add OWNER/proto-skills            # interactive; add -g for user scope, -y for CI
+```
+
+**As a Claude Code plugin** (namespaced as `/proto-skills:proto`):
+
+```
+/plugin marketplace add OWNER/proto-skills
+/plugin install proto-skills@proto-skills
+```
+
+**Project scope** (so cloud sessions and teammates get it from the repo):
+
+```bash
+./install.sh --project      # -> .claude/skills/ ; commit it
+```
+
+Cloud sessions do not read `~/.claude/skills` on your laptop. Use project scope, or enable
+the skill on your claude.ai account, for `/proto` to be available in a cloud session.
+
+## Use
+
+```
+/proto                                         # interview, then scaffold into ./<name>
+/proto shop --framework express --runtime docker --deploy railway --purpose "Orders for the shop team" --yes
+/proto-deploy aws
+/proto-adr "Use GitHub OAuth for sign-in" --supersedes 0007
+```
+
+What `/proto` produces, in short: `apps/api` (Fastify or Express, TypeScript, Drizzle + pg,
+zod-validated config, helmet/CORS/rate limit, pino, `/health` + `/ready`, example CRUD),
+`apps/web` (React 19 + Vite, typed client), `packages/shared` (types), `docs/adr` with six
+pre-filled decisions and `docs/design` (C4 overview, data model, API), `compose.yaml` and a
+Makefile for host and Docker runtimes, GitHub Actions CI against real Postgres, Dependabot,
+Biome, Vitest, and a `prototype.yaml` recording the answers so a re-run needs no interview.
+
+## Design notes
+
+- **Hub + satellites, not a skill family.** The scaffold questions are correlated, so one
+  skill with per-variant reference files (Anthropic's "domain-specific organization"
+  pattern) beats several sibling skills competing for the skill listing budget. Deploy and
+  ADR writing happen at different times with different side effects, so they are separate.
+- **Interview is the fallback, flags are the fast path.** Every question has a flag;
+  `--yes` accepts defaults. Same rule as `create-next-app` and Yeoman generators.
+- **Deterministic parts are a script.** `skills/proto/scripts/scaffold.mjs` renders
+  `skills/proto/assets/templates`; Claude supplies judgment, verification and prose.
+- **Docs as code.** `docs/adr` (immutable, numbered, superseded explicitly) and
+  `docs/design` (living, `Last reviewed`, links to ADRs). `.adr-dir` keeps adr-tools happy.
+
+## Repository layout
+
+```
+skills/proto/            SKILL.md, references/, scripts/{scaffold.mjs,verify.sh}, assets/templates/, evals/
+skills/proto-deploy/     SKILL.md, references/{railway,aws}.md, assets/{railway,aws-cdk}/
+skills/proto-adr/        SKILL.md
+.claude-plugin/          plugin.json, marketplace.json
+install.sh
+```
+
+## Developing the skills
+
+- Render a template without Claude: `node skills/proto/scripts/scaffold.mjs --out /tmp/x --app-name x`.
+- Verify a render: `bash skills/proto/scripts/verify.sh` inside it (set `DATABASE_URL` for DB tests).
+- Test cases live in `skills/*/evals/`; run them with `claude plugin eval skills/proto --allow-tools Write,Edit,Bash`
+  or through the skill-creator loop.
+- Before publishing, replace `OWNER` in `install.sh`, `README.md`, `LICENSE` and `.claude-plugin/*.json`.
+
+MIT.
