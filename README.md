@@ -19,7 +19,7 @@ conversation.
 **One command, user scope (your machine):**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/OWNER/proto-skills/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/alphonso77/proto-skills/main/install.sh | bash
 ```
 
 Copies the three skills into `~/.claude/skills/`. Pin a tag with `PROTO_SKILLS_REF=v0.1.0`.
@@ -28,13 +28,13 @@ Re-run to update, `--uninstall` to remove.
 **Cross-agent, from the skills ecosystem CLI** (Claude Code, Codex, Cursor and others):
 
 ```bash
-npx skills add OWNER/proto-skills            # interactive; add -g for user scope, -y for CI
+npx skills add alphonso77/proto-skills            # interactive; add -g for user scope, -y for CI
 ```
 
 **As a Claude Code plugin** (namespaced as `/proto-skills:proto`):
 
 ```
-/plugin marketplace add OWNER/proto-skills
+/plugin marketplace add alphonso77/proto-skills
 /plugin install proto-skills@proto-skills
 ```
 
@@ -92,6 +92,5 @@ install.sh
 - Verify a render: `bash skills/proto/scripts/verify.sh` inside it (set `DATABASE_URL` for DB tests).
 - Test cases live in `skills/*/evals/`; run them with `claude plugin eval skills/proto --allow-tools Write,Edit,Bash`
   or through the skill-creator loop.
-- Before publishing, replace `OWNER` in `install.sh`, `README.md`, `LICENSE` and `.claude-plugin/*.json`.
 
 MIT.

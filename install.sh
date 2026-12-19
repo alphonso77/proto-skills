@@ -2,15 +2,14 @@
 # Install the proto skills into Claude Code.
 #
 #   From a checkout:        ./install.sh                # copies skills/* -> ~/.claude/skills/
-#   One-liner (no clone):   curl -fsSL https://raw.githubusercontent.com/OWNER/proto-skills/main/install.sh | bash
+#   One-liner (no clone):   curl -fsSL https://raw.githubusercontent.com/alphonso77/proto-skills/main/install.sh | bash
 #   Project scope:          ./install.sh --project      # -> ./.claude/skills/ (commit it so cloud sessions see it)
 #   Pin a ref:              PROTO_SKILLS_REF=v0.1.0 ./install.sh
 #   Remove:                 ./install.sh --uninstall
 #
-# Replace OWNER below (or export PROTO_SKILLS_REPO=owner/repo) before publishing.
 set -euo pipefail
 
-REPO="${PROTO_SKILLS_REPO:-OWNER/proto-skills}"
+REPO="${PROTO_SKILLS_REPO:-alphonso77/proto-skills}"
 REF="${PROTO_SKILLS_REF:-main}"
 SKILLS=(proto proto-deploy proto-adr)
 
@@ -36,7 +35,6 @@ src=""
 if [[ -n "${BASH_SOURCE[0]:-}" && -d "$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)/skills/proto" ]]; then
   src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/skills"
 else
-  [[ "$REPO" == OWNER/* ]] && { echo "install.sh: set PROTO_SKILLS_REPO=owner/repo (the script's default OWNER was not replaced)" >&2; exit 1; }
   tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
   echo "downloading $REPO@$REF ..."
   curl -fsSL "https://codeload.github.com/$REPO/tar.gz/$REF" | tar -xz -C "$tmp"
