@@ -7,14 +7,14 @@ Source of truth: `apps/api/src/db/schema.ts`. Migrations: `apps/api/drizzle/`.
 
 ```mermaid
 erDiagram
-  items {
+  __ENTITY__ {
     serial id PK
     text name
     timestamptz created_at
   }
 ```
 
-`items` is a placeholder entity showing the full path (schema, migration, service, route,
+`__ENTITY__` is a placeholder entity showing the full path (schema, migration, service, route,
 shared type, UI). Replace it with the first real domain object and update this diagram in
 the same change.
 

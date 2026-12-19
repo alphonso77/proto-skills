@@ -25,4 +25,4 @@ __FRAMEWORK_DECISION__
 
 - Good: __FRAMEWORK_GOOD__
 - Accepted cost: __FRAMEWORK_COST__
-- The business logic lives in framework-free modules (`apps/api/src/items/service.ts`), so swapping frameworks later touches only `app.ts`.
+- The business logic lives in framework-free modules (`apps/api/src/__ENTITY__/service.ts`), so swapping frameworks later touches only `app.ts`.

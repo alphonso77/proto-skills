@@ -6,7 +6,7 @@ first commit.
 
 | Skill            | Invoke            | What it does                                                                                     |
 | ---------------- | ----------------- | ------------------------------------------------------------------------------------------------ |
-| `proto`          | `/proto`          | Interview (or flags), then scaffold a Node + Postgres + React monorepo with `docs/adr`, `docs/design`, both dev runtimes, CI, security baseline, and a deploy-ready container contract. Verifies the result. |
+| `proto`          | `/proto`          | Interview (or flags), then scaffold a Node + Postgres + React monorepo with `docs/adr`, `docs/design`, both dev runtimes, CI, security baseline, and a deploy-ready container contract. Optional Expo phone app (`--mobile expo`) with live updates over server-sent events, and a named placeholder entity (`--entity`). Verifies the result. |
 | `proto-deploy`   | `/proto-deploy`   | Adds `infra/` for Railway (`railway.json`) or AWS (CDK: VPC, RDS, Fargate, ALB, migration task) and the matching ADR. |
 | `proto-adr`      | `/proto-adr`      | Records a decision as a numbered ADR, supersedes the old one, updates the design doc and index.   |
 
@@ -19,7 +19,7 @@ conversation.
 **One command, user scope (your machine):**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alphonso77/proto-skills/v0.1.2/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/alphonso77/proto-skills/v0.2.0/install.sh | bash
 ```
 
 Copies the three skills into `~/.claude/skills/`. The script and the files it downloads are
@@ -29,7 +29,7 @@ Re-run to update, `--uninstall` to remove.
 **Cross-agent, from the skills ecosystem CLI** (Claude Code, Codex, Cursor and others):
 
 ```bash
-npx skills add alphonso77/proto-skills#v0.1.2     # interactive; add -g for user scope, -y for CI
+npx skills add alphonso77/proto-skills#v0.2.0     # interactive; add -g for user scope, -y for CI
 ```
 
 **As a Claude Code plugin** (namespaced as `/proto-skills:proto`):
@@ -53,16 +53,22 @@ the skill on your claude.ai account, for `/proto` to be available in a cloud ses
 ```
 /proto                                         # interview, then scaffold into ./<name>
 /proto shop --framework express --runtime docker --deploy railway --purpose "Orders for the shop team" --yes
+/proto field-app --mobile expo --entity visits --yes     # adds apps/mobile (Expo Go) + SSE live updates
 /proto-deploy aws
 /proto-adr "Use GitHub OAuth for sign-in" --supersedes 0007
 ```
 
 What `/proto` produces, in short: `apps/api` (Fastify or Express, TypeScript, Drizzle + pg,
-zod-validated config, helmet/CORS/rate limit, pino, `/health` + `/ready`, example CRUD),
-`apps/web` (React 19 + Vite, typed client), `packages/shared` (types), `docs/adr` with six
-pre-filled decisions and `docs/design` (C4 overview, data model, API), `compose.yaml` and a
-Makefile for host and Docker runtimes, GitHub Actions CI against real Postgres, Dependabot,
-Biome, Vitest, and a `prototype.yaml` recording the answers so a re-run needs no interview.
+zod-validated config, helmet/CORS/rate limit, pino, `/health` + `/ready`, list/create/delete
+for a placeholder entity you name), `apps/web` (React 19 + Vite, typed client), optionally
+`apps/mobile` (Expo, runs in Expo Go on your phone, `make mobile` works out the LAN URL) with
+server-sent events so every client refetches when anything changes, `packages/shared` (types),
+`docs/adr` with six to eight pre-filled decisions and `docs/design` (C4 overview, data model,
+API), `compose.yaml` and a Makefile for host and Docker runtimes, GitHub Actions CI against
+real Postgres, Dependabot, Biome, Vitest, and a `prototype.yaml` recording the answers so a
+re-run needs no interview. `verify.sh` proves it: lint, types, migrations, tests (including a
+real-socket SSE test), schema drift, build, a `/health` smoke, a create/delete round trip, the
+stream, and a Metro bundle export.
 
 ## Design notes
 
@@ -100,7 +106,8 @@ a release:
 
 ## Developing the skills
 
-- Render a template without Claude: `node skills/proto/scripts/scaffold.mjs --out /tmp/x --app-name x`.
+- Render a template without Claude: `node skills/proto/scripts/scaffold.mjs --out /tmp/x --app-name x` (add `--mobile expo`, `--entity notes`, `--framework express` to cover the variants).
+- Template mechanics: `__VAR__` placeholders, `__IF_LIVE__`/`__IF_MOBILE__` ... `__END_IF__` line blocks, `apps/api/__variants__/<framework>` and `__features__/<name>` overlays, `__ADR__` in a file name for the next ADR number. Markdown is excluded from Biome because it rewrites `__X__` as bold.
 - Verify a render: `bash skills/proto/scripts/verify.sh` inside it (set `DATABASE_URL` for DB tests).
 - Test cases live in `skills/*/evals/`; run them with `claude plugin eval skills/proto --allow-tools Write,Edit,Bash`
   or through the skill-creator loop.

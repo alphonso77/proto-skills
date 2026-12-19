@@ -1,0 +1,20 @@
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native (not used in the managed workflow, kept so a prebuild never gets committed by accident)
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+/ios
+/android
+
+# Metro
+.metro-health-check*
+*.tsbuildinfo

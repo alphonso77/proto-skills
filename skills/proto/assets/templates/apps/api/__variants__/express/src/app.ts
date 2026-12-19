@@ -8,7 +8,10 @@ import { pinoHttp } from 'pino-http';
 import { ZodError } from 'zod';
 import type { Config } from './config.js';
 import type { createDb } from './db/client.js';
-import { createItemSchema, itemsService } from './items/service.js';
+__IF_LIVE__
+import { createChangeEvents } from './events.js';
+__END_IF__
+import { create__ENTITY_PASCAL__Schema, __ENTITY_ONE__IdSchema, __ENTITY__Service } from './__ENTITY__/service.js';
 
 export interface AppDeps {
   config: Config;
@@ -40,13 +43,33 @@ export function buildApp({ config, db }: AppDeps) {
     res.status(ok ? 200 : 503).json(body);
   });
 
-  const items = itemsService(db.db);
-  app.get('/api/v1/items', async (_req, res) => {
-    res.json(await items.list());
+  const __ENTITY__ = __ENTITY__Service(db.db);
+__IF_LIVE__
+  const events = createChangeEvents('__ENTITY__-changed');
+  // Server-sent events: one long-lived response per client (see events.ts).
+  app.get('/api/v1/__ENTITY__/events', (req, res) => events.attach(req, res));
+__END_IF__
+  app.get('/api/v1/__ENTITY__', async (_req, res) => {
+    res.json(await __ENTITY__.list());
   });
-  app.post('/api/v1/items', async (req, res) => {
-    const created = await items.create(createItemSchema.parse(req.body));
+  app.post('/api/v1/__ENTITY__', async (req, res) => {
+    const created = await __ENTITY__.create(create__ENTITY_PASCAL__Schema.parse(req.body));
+__IF_LIVE__
+    events.publish();
+__END_IF__
     res.status(201).json(created);
+  });
+  app.delete('/api/v1/__ENTITY__/:id', async (req, res) => {
+    const { id } = __ENTITY_ONE__IdSchema.parse(req.params);
+    const removed = await __ENTITY__.remove(id);
+    if (!removed) {
+      res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Not found' } });
+      return;
+    }
+__IF_LIVE__
+    events.publish();
+__END_IF__
+    res.status(204).end();
   });
 
   app.use((_req, res) => {
@@ -65,5 +88,11 @@ export function buildApp({ config, db }: AppDeps) {
     res.status(500).json({ error: { code: 'INTERNAL', message: 'Internal error' } });
   });
 
-  return { app, logger, close: () => db.close() };
+  const close = async () => {
+__IF_LIVE__
+    events.closeAll(); // open streams would otherwise block shutdown
+__END_IF__
+    await db.close();
+  };
+  return { app, logger, close };
 }

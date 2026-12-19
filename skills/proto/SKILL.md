@@ -15,11 +15,13 @@ parts only a human conversation can supply, and get the result onto the machine 
 will be developed.
 
 What comes out, in one line: `apps/api` (Fastify or Express, TypeScript, Drizzle + pg, zod
-config, helmet/CORS/rate-limit, pino, `/health` + `/ready`, example CRUD), `apps/web`
-(React 19 + Vite, typed API client), `packages/shared` (types), `docs/adr` + `docs/design`
-(pre-filled), `compose.yaml` + Makefile for both runtimes, GitHub Actions CI with Postgres,
-Dependabot, Biome, Vitest, `prototype.yaml` recording the answers. Details of each piece and
-where the extension seams are: `references/stack.md`.
+config, helmet/CORS/rate-limit, pino, `/health` + `/ready`, list/create/delete for a
+placeholder entity), `apps/web` (React 19 + Vite, typed API client), optionally `apps/mobile`
+(Expo, run in Expo Go) with live updates over server-sent events, `packages/shared` (types),
+`docs/adr` + `docs/design` (pre-filled), `compose.yaml` + Makefile for both runtimes, GitHub
+Actions CI with Postgres, Dependabot, Biome, Vitest, `prototype.yaml` recording the answers.
+Details of each piece and where the extension seams are: `references/stack.md`; the phone
+and streaming specifics, with their gotchas: `references/mobile.md`.
 
 ## Step 0: read the arguments before asking anything
 
@@ -33,7 +35,10 @@ where the extension seams are: `references/stack.md`.
 | `deploy_target` | `--deploy`            | `railway`, `aws`, `undecided` | `undecided` |
 | `purpose`       | `--purpose "..."`     | one sentence                | ask         |
 | output dir      | `--out`               | path                        | `./<app_name>` (or cwd when empty and named after it) |
-| ports           | `--api-port`, `--web-port`, `--db-port` | numbers            | 3000, 5173, 5432 (or next free, see Step 1) |
+| `mobile`        | `--mobile`            | `none`, `expo`              | `none`; `expo` adds `apps/mobile` (Expo Go on a phone) |
+| `live_updates`  | `--live-updates`      | `none`, `sse`               | `sse` when mobile is on, else `none` |
+| `entity`        | `--entity`            | lowercase plural noun       | `items`; names the placeholder domain object everywhere |
+| ports           | `--api-port`, `--web-port`, `--db-port`, `--metro-port` | numbers | 3000, 5173, 5432, 8081 (or next free, see Step 1) |
 | `--yes`         |                       | accept defaults for anything not given; skip the interview |
 
 Every interview question has a flag. That is deliberate: the interview is the fallback for
@@ -52,8 +57,10 @@ Check the working directory first so you do not ask what the filesystem already 
   you can ask the handoff question in the same interview.
 - **Tooling**: note whether `docker info` succeeds and whether a Postgres is reachable. That
   decides how much of the verification in Step 4 can run here.
+- **Node**: `node -v` should match the major the template pins (22). A different Node still
+  works but re-resolves the lockfile with a different npm; say so in the report if it differs.
 - **Ports**: run `node "<this skill dir>/scripts/scaffold.mjs" --probe-ports` (checks 3000,
-  5173, 5432). A busy port is the single most common first-run failure, usually a host
+  5173, 5432 and 8081 for Metro). A busy port is the single most common first-run failure, usually a host
   Postgres on 5432. If one is busy: with `--yes`, pick the next free port, pass it as
   `--api-port`/`--web-port`/`--db-port`, and say so in the report; otherwise fold it into the
   interview as one question whose options are "use <free port>" (recommended) or "I'll free
@@ -66,7 +73,9 @@ Ask only for answers still missing after Steps 0 and 1. Use one AskUserQuestion 
 four questions) with the default pre-selected, then at most one follow-up. The question bank,
 option wording, defaults and the reasoning behind each default are in
 `references/interview.md`; read it before asking so the options carry their trade-offs.
-`purpose` is free text: ask it in chat in one line if no flag gave it. Six questions is the
+`purpose` is free text: ask it in chat in one line if no flag gave it. Ask about a phone app
+only when nothing in the conversation rules it out; the default is no. If the user named the
+thing the app manages ("vendors", "notes"), pass it as `--entity` instead of asking. Six questions is the
 ceiling before this starts to feel like a tax; the typical run asks three.
 
 Do not ask about things the template already decides well (Node 22, npm workspaces, Drizzle,
@@ -78,7 +87,7 @@ them in the project and record an ADR; that keeps the template deterministic.
 ```bash
 node "<this skill dir>/scripts/scaffold.mjs" --out <dir> --app-name <name> \
   --framework <fastify|express> --runtime <host|docker> --deploy <railway|aws|undecided> \
-  --purpose "<sentence>"
+  --mobile <none|expo> --entity <plural-noun> --purpose "<sentence>"
 ```
 
 The script refuses a non-empty directory unless `--force` is given, rejects unknown flags,
@@ -102,7 +111,10 @@ available, run the no-DB form and say plainly in the report that DB-backed tests
 and will run in CI.
 
 The script prints one line per step and ends with a `verify summary` block: step results,
-vitest totals, ADR statuses, and the path of the full log (`.proto-verify.log`). Read that
+vitest totals, ADR statuses, and the path of the full log (`.proto-verify.log`). The steps
+are: node version, install, lint, typecheck, migrate, tests, schema drift, build, `/health`
+smoke, a create/delete/404 round trip, the SSE stream when live updates are on, a Metro
+bundle export when mobile is on, and the docs placeholder check. Read that
 block, not the log, and carry its numbers into your report. Do not pipe the script through
 `tail` or `head`; it is already terse, and it owns the API process it starts so it exits
 cleanly.
@@ -131,7 +143,12 @@ decisions in the body.
 ## Step 6: run it, if you can
 
 With the `host` runtime and Docker available: `make db-up && make migrate && make dev`, hit
-`/health` and `/api/v1/items`, stop it. With `docker`: `make dev-docker`. If neither is
+`/health` and `/api/v1/<entity>`, stop it. Run `make dev` in its own process group and kill
+the group when done: `npm run dev` spawns `tsx watch`, which respawns the API if only the
+visible child is killed, and the user's own `make dev` then fails with `EADDRINUSE`. After
+stopping, confirm with `lsof -iTCP:<api port> -sTCP:LISTEN` that the port is free. Never
+background `make dev` and walk away. Do not run `make mobile`: it is interactive (a QR code)
+and the phone test belongs to the user. With `docker`: `make dev-docker`. If neither is
 possible here (typical in a cloud container), skip this and say so; Step 4 already built and
 smoke-tested the API. Runtime specifics and the usual failure modes are in
 `references/runtime-host.md` and `references/runtime-docker.md`.
@@ -155,9 +172,10 @@ Scaffolded <app_name> at <path>
 Verified: lint, typecheck, tests <totals from verify summary> (<DB tests ran | skipped: no Postgres here>), build, /health smoke
 Docs: 6 ADRs (0006 <status from verify summary>), design/overview.md purpose filled
 Ports: <defaults | changed: db 5433 because 5432 is held by postgres (pid ...)>
+Phone (when mobile=expo): Expo SDK <from apps/mobile/package.json>; update Expo Go from the store; phone on the same Wi-Fi; `make mobile` prints the URL and QR code
 Next:
   1. <clone/run commands>
-  2. Replace the `items` placeholder with your first real entity (schema -> db:generate -> service -> route -> UI)
+  2. Replace the `<entity>` placeholder with your first real entity (schema -> db:generate -> service -> route -> UI)
   3. /proto-deploy <target> when you want infra; /proto-adr to record the next decision
 ```
 

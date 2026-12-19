@@ -6,7 +6,10 @@ import Fastify from 'fastify';
 import { ZodError } from 'zod';
 import type { Config } from './config.js';
 import type { createDb } from './db/client.js';
-import { createItemSchema, itemsService } from './items/service.js';
+__IF_LIVE__
+import { createChangeEvents } from './events.js';
+__END_IF__
+import { create__ENTITY_PASCAL__Schema, __ENTITY_ONE__IdSchema, __ENTITY__Service } from './__ENTITY__/service.js';
 
 export interface AppDeps {
   config: Config;
@@ -61,13 +64,41 @@ export function buildApp({ config, db }: AppDeps) {
     return reply.status(ok ? 200 : 503).send(body);
   });
 
-  const items = itemsService(db.db);
-  app.get('/api/v1/items', async () => items.list());
-  app.post('/api/v1/items', async (req, reply) => {
-    const created = await items.create(createItemSchema.parse(req.body));
+  const __ENTITY__ = __ENTITY__Service(db.db);
+__IF_LIVE__
+  const events = createChangeEvents('__ENTITY__-changed');
+  // Server-sent events: one long-lived response per client (see events.ts). The reply is
+  // hijacked, so helmet and CORS headers do not apply to this route.
+  app.get('/api/v1/__ENTITY__/events', (req, reply) => {
+    reply.hijack();
+    events.attach(req.raw, reply.raw);
+  });
+__END_IF__
+  app.get('/api/v1/__ENTITY__', async () => __ENTITY__.list());
+  app.post('/api/v1/__ENTITY__', async (req, reply) => {
+    const created = await __ENTITY__.create(create__ENTITY_PASCAL__Schema.parse(req.body));
+__IF_LIVE__
+    events.publish();
+__END_IF__
     return reply.status(201).send(created);
   });
+  app.delete('/api/v1/__ENTITY__/:id', async (req, reply) => {
+    const { id } = __ENTITY_ONE__IdSchema.parse(req.params);
+    const removed = await __ENTITY__.remove(id);
+    if (!removed) {
+      return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Not found' } });
+    }
+__IF_LIVE__
+    events.publish();
+__END_IF__
+    return reply.status(204).send();
+  });
 
-  app.addHook('onClose', async () => db.close());
+  app.addHook('onClose', async () => {
+__IF_LIVE__
+    events.closeAll(); // open streams would otherwise block shutdown
+__END_IF__
+    await db.close();
+  });
   return app;
 }

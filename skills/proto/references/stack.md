@@ -25,16 +25,19 @@ without opening every file.
 │   ├── src/app.ts          framework wiring: helmet, cors, rate limit, logging, routes, error envelope
 │   ├── src/server.ts       entry; graceful shutdown on SIGINT/SIGTERM
 │   ├── src/db/{schema,client,migrate}.ts   Drizzle schema, pool + ping, one-shot migrator
-│   ├── src/items/service.ts framework-free business logic (the pattern to copy per domain)
+│   ├── src/<entity>/service.ts  framework-free business logic: list, create, remove (the pattern to copy per domain)
+│   ├── src/events.ts       (live updates only) in-memory SSE hub: attach, publish, closeAll
 │   ├── drizzle/            committed SQL migrations + meta journal
 │   ├── Dockerfile          multi-stage, non-root, HEALTHCHECK
-│   └── vitest + tests      /health without DB; items + /ready when DATABASE_URL is set
+│   └── vitest + tests      /health and 404 envelope without DB; create/list/delete, /ready and (live) a real-socket SSE test with DATABASE_URL
 ├── apps/web/
 │   ├── vite.config.ts      proxies /api, /health, /ready to the API in dev
 │   ├── src/api.ts          typed fetch client using packages/shared types
-│   ├── src/App.tsx         health badge + items list/create (exercises the whole path)
+│   ├── src/App.tsx         health badge, list/create/delete, (live) EventSource refetch
 │   ├── Dockerfile          build -> nginx; nginx.conf.template proxies /api to ${API_UPSTREAM}
-└── packages/shared/src/index.ts   Item, CreateItemRequest, Health/Ready responses, ApiError
+├── apps/mobile/            (mobile=expo) Expo app: App.tsx (one screen), src/api.ts (absolute URL from EXPO_PUBLIC_API_URL),
+│                           src/useChangeEvents.ts (SSE over expo/fetch, reconnects on foreground), assets/ icons
+└── packages/shared/src/index.ts   <Entity>, Create<Entity>Request, Health/Ready responses, ApiError
 ```
 
 ## Contracts the rest relies on
@@ -43,13 +46,16 @@ without opening every file.
 - **Health vs ready**: `/health` never touches dependencies; `/ready` does `SELECT 1`. Orchestrators and load balancers get the right one.
 - **Config**: only `process.env`, validated once in `config.ts`. Adding a setting = add it to the schema and to `.env.example`.
 - **Migrations**: `npm run db:generate` after editing `schema.ts`; commit the SQL; `npm run db:migrate` is what CI and deploy targets run.
-- **Types**: `packages/shared` is types-only (`import type`), so it never needs building and disappears at runtime.
+- **Types**: `packages/shared` is types-only (`import type`), so it never needs building and disappears at runtime. Metro resolves it the same way for the phone.
+- **Bodyless requests**: the web and mobile clients send `content-type: application/json` only with a body (Fastify rejects a bodyless request that claims JSON) and return `undefined` on 204.
 
 ## Seams for growth
 
 | Want to add            | Do this                                                                                   |
 | ---------------------- | ----------------------------------------------------------------------------------------- |
-| A domain (e.g. orders) | `apps/api/src/orders/service.ts` + routes in `app.ts` + table in `schema.ts` + types in shared + UI. Mirror `items`. |
+| A domain (e.g. orders) | `apps/api/src/orders/service.ts` + routes in `app.ts` + table in `schema.ts` + types in shared + UI. Mirror the placeholder entity. |
+| Live updates for a new domain | `events.publish()` after each write; clients listen for `<entity>-changed` and refetch. |
+| More than one API instance | Move the SSE hub to Postgres LISTEN/NOTIFY or Redis first (the ADR says so).           |
 | Auth                   | Decide in an ADR first (session vs JWT vs hosted). Add a plugin/middleware in `app.ts`; keep services unaware of HTTP. |
 | Background jobs        | Start with a `jobs` table and a worker entry `apps/api/src/worker.ts`; promote to a queue service when needed. ADR. |
 | Another service        | New workspace under `apps/`; add to CI matrix and compose.                               |

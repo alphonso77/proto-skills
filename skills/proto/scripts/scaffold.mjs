@@ -1,14 +1,32 @@
 #!/usr/bin/env node
 // Deterministic scaffolder. Reads answers (flags or a prototype.yaml), renders the template
-// tree in ../assets/templates into the target directory, picks the framework variant, and
-// writes prototype.yaml into the result so re-runs and later skills can read the decisions.
+// tree in ../assets/templates into the target directory, overlays the framework variant and
+// any enabled feature overlays, and writes prototype.yaml into the result so re-runs and
+// later skills can read the decisions.
 //
 //   node scaffold.mjs --out ./my-app --app-name my-app --framework fastify --runtime host --deploy railway
+//   node scaffold.mjs --out ./my-app --app-name my-app --mobile expo --entity notes
 //   node scaffold.mjs --out ./my-app --from prototype.yaml
-//   node scaffold.mjs --probe-ports [3000 5173 5432]   -> JSON: which ports are free on this machine
+//   node scaffold.mjs --probe-ports [3000 5173 5432 8081]   -> JSON: which ports are free here
 //
+// Template mechanics:
+//   __UPPER_SNAKE__             substituted in text files and in file names
+//   __IF_X__ ... __END_IF__     lines kept only when flag X is on (X: LIVE, MOBILE); __IF_NOT_X__ inverts
+//   apps/api/__variants__/<fw>  overlaid on apps/api for the chosen framework
+//   __features__/<name>/        overlaid when that feature is on (live, mobile)
+//   __ADR__ in a file name      replaced by the next free ADR number (0007, 0008, ...)
 // No dependencies: runs with any Node >= 20.
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,9 +39,13 @@ const DEFAULTS = {
   framework: 'fastify', // fastify | express
   runtime: 'host', // host | docker
   deploy_target: 'undecided', // railway | aws | undecided
+  mobile: 'none', // none | expo
+  live_updates: '', // none | sse; empty = sse when mobile is on, else none
+  entity: 'items', // plural, lowercase; the placeholder domain object
   api_port: '3000',
   web_port: '5173',
   db_port: '5432',
+  metro_port: '8081',
   node_version: '22',
   purpose: 'Describe what this app is for and who uses it.',
 };
@@ -31,7 +53,11 @@ const CHOICES = {
   framework: ['fastify', 'express'],
   runtime: ['host', 'docker'],
   deploy_target: ['railway', 'aws', 'undecided'],
+  mobile: ['none', 'expo'],
+  live_updates: ['none', 'sse'],
 };
+// Entity names that would collide with routes or identifiers in the template.
+const RESERVED_ENTITIES = new Set(['health', 'ready', 'events', 'api', 'db', 'config', 'app', 'server']);
 
 function parseArgs(argv) {
   const out = {};
@@ -66,8 +92,12 @@ function fail(msg) {
 // --probe-ports: report whether the default (or given) ports are free, so the skill can
 // pick alternatives before the interview instead of discovering a clash at `make dev`.
 if (process.argv.includes('--probe-ports')) {
-  const given = process.argv.slice(process.argv.indexOf('--probe-ports') + 1).filter((a) => /^\d+$/.test(a));
-  const ports = given.length ? given : [DEFAULTS.api_port, DEFAULTS.web_port, DEFAULTS.db_port];
+  const given = process.argv
+    .slice(process.argv.indexOf('--probe-ports') + 1)
+    .filter((a) => /^\d+$/.test(a));
+  const ports = given.length
+    ? given
+    : [DEFAULTS.api_port, DEFAULTS.web_port, DEFAULTS.db_port, DEFAULTS.metro_port];
   const probe = (port) =>
     new Promise((res) => {
       const srv = createServer();
@@ -80,11 +110,14 @@ if (process.argv.includes('--probe-ports')) {
   process.exit(0);
 }
 
-const ALIASES = { deploy: 'deploy_target', name: 'app_name', target: 'deploy_target' };
+const ALIASES = { deploy: 'deploy_target', name: 'app_name', target: 'deploy_target', live: 'live_updates' };
 const KNOWN = new Set([...Object.keys(DEFAULTS), 'out', 'from', 'force']);
 const args = parseArgs(process.argv.slice(2));
 for (const [k, v] of Object.entries(args)) {
-  if (ALIASES[k]) { args[ALIASES[k]] = v; delete args[k]; }
+  if (ALIASES[k]) {
+    args[ALIASES[k]] = v;
+    delete args[k];
+  }
 }
 for (const k of Object.keys(args)) if (!KNOWN.has(k)) fail(`unknown option --${k.replace(/_/g, '-')}`);
 const fromFile = args.from ? parseFlatYaml(readFileSync(resolve(args.from), 'utf8')) : {};
@@ -93,12 +126,18 @@ const answers = { ...DEFAULTS, ...fromFile, ...args };
 delete answers.from;
 delete answers.out;
 delete answers.force;
+if (!answers.live_updates) answers.live_updates = answers.mobile === 'expo' ? 'sse' : 'none';
 
 if (!args.out) fail('--out <dir> is required');
 if (!answers.app_name) fail('--app-name is required (lowercase, digits, hyphens)');
 if (!/^[a-z][a-z0-9-]*$/.test(answers.app_name)) fail('app_name must match ^[a-z][a-z0-9-]*$');
+if (!/^[a-z][a-z0-9_]*$/.test(answers.entity)) fail('entity must be a lowercase plural noun matching ^[a-z][a-z0-9_]*$');
+if (RESERVED_ENTITIES.has(answers.entity)) fail(`entity "${answers.entity}" collides with a route or identifier; pick another`);
 for (const [k, allowed] of Object.entries(CHOICES)) {
   if (!allowed.includes(answers[k])) fail(`${k} must be one of ${allowed.join(', ')} (got "${answers[k]}")`);
+}
+for (const k of ['api_port', 'web_port', 'db_port', 'metro_port']) {
+  if (!/^\d{2,5}$/.test(answers[k])) fail(`${k} must be a port number`);
 }
 
 const outDir = resolve(args.out);
@@ -111,6 +150,19 @@ const dbName = answers.app_name.replace(/-/g, '_');
 const isFastify = answers.framework === 'fastify';
 const isDocker = answers.runtime === 'docker';
 const deploy = answers.deploy_target;
+const flags = { LIVE: answers.live_updates === 'sse', MOBILE: answers.mobile === 'expo' };
+
+// Entity name forms. Singular is naive on purpose (notes -> note, entries -> entry,
+// boxes -> box); pass an already-singular-looking name if the heuristic misses.
+const entity = answers.entity;
+const entityOne = entity.endsWith('ies')
+  ? `${entity.slice(0, -3)}y`
+  : /(ses|xes|zes|ches|shes)$/.test(entity)
+    ? entity.slice(0, -2)
+    : entity.endsWith('s')
+      ? entity.slice(0, -1)
+      : entity;
+const pascal = (s) => s.replace(/(^|_)([a-z0-9])/g, (_, __, c) => c.toUpperCase());
 
 const vars = {
   APP_NAME: answers.app_name,
@@ -118,9 +170,15 @@ const vars = {
   API_PORT: answers.api_port,
   WEB_PORT: answers.web_port,
   DB_PORT: answers.db_port,
+  METRO_PORT: answers.metro_port,
   NODE_VERSION: answers.node_version,
   DATE: date,
   PURPOSE: answers.purpose,
+  ENTITY: entity,
+  ENTITY_ONE: entityOne,
+  ENTITY_PASCAL: pascal(entityOne),
+  ENTITY_PASCAL_PLURAL: pascal(entity),
+  SAFE_AREA_VERSION: '~5.11.1',
   FRAMEWORK: answers.framework,
   FRAMEWORK_TITLE: isFastify ? 'Fastify' : 'Express',
   FRAMEWORK_DECISION: isFastify
@@ -160,7 +218,17 @@ const vars = {
         : 'Good: no premature lock-in. Accepted cost: no public environment yet; the decision is still owed.',
 };
 
-const render = (s) => s.replace(/__([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*)__/g, (m, k) => (k in vars ? vars[k] : m));
+// Conditional blocks first (so a dropped block can contain placeholders), then placeholders.
+const COND = /^[ \t]*__IF_(NOT_)?([A-Z]+)__[ \t]*\r?\n([\s\S]*?)^[ \t]*__END_IF__[ \t]*\r?\n?/gm;
+function render(s) {
+  const withBlocks = s.replace(COND, (_, not, flag, body) => {
+    if (!(flag in flags)) fail(`unknown template flag __IF_${flag}__`);
+    const on = not ? !flags[flag] : flags[flag];
+    return on ? body : '';
+  });
+  if (/__(IF_[A-Z_]+|END_IF)__/.test(withBlocks)) fail('unbalanced __IF__/__END_IF__ block');
+  return withBlocks.replace(/__([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*)__/g, (m, k) => (k in vars ? vars[k] : m));
+}
 
 function walk(dir, fn) {
   for (const entry of readdirSync(dir)) {
@@ -170,29 +238,51 @@ function walk(dir, fn) {
   }
 }
 
-const TEXT_EXT = /\.(md|json|ts|tsx|mjs|js|css|html|yaml|yml|toml|template|conf|sh)$|^(Makefile|Dockerfile|\.gitignore|\.nvmrc|\.editorconfig|\.env\.example|\.adr-dir)$/;
+const TEXT_EXT =
+  /\.(md|json|ts|tsx|mjs|js|css|html|yaml|yml|toml|sql|template|conf|sh)$|^(Makefile|Dockerfile|\.gitignore|\.nvmrc|\.editorconfig|\.env\.example|\.adr-dir)$/;
 const isText = (p) => TEXT_EXT.test(p.split('/').pop());
+
+let adrNext = 7; // 0001-0006 are the fixed seeds
+function nextAdr() {
+  return String(adrNext++).padStart(4, '0');
+}
 
 mkdirSync(outDir, { recursive: true });
 let count = 0;
+function emit(src, rel) {
+  let name = render(rel);
+  if (name.includes('__ADR__')) name = name.replace('__ADR__', nextAdr());
+  const dest = join(outDir, name);
+  mkdirSync(dirname(dest), { recursive: true });
+  if (isText(src)) {
+    let text = render(readFileSync(src, 'utf8'));
+    if (text.includes('__ADR__')) text = text.replace(/__ADR__/g, name.match(/(\d{4})-/)?.[1] ?? '');
+    if (!text.trim()) return; // a file whose whole content was gated off
+    writeFileSync(dest, text);
+  } else {
+    cpSync(src, dest);
+  }
+  count++;
+}
+
+// 1. Base tree (skipping variant and feature directories).
 walk(TEMPLATES, (src) => {
   const rel = relative(TEMPLATES, src);
-  if (rel.includes('__variants__')) return; // handled below
-  const dest = join(outDir, render(rel));
-  mkdirSync(dirname(dest), { recursive: true });
-  if (isText(src)) writeFileSync(dest, render(readFileSync(src, 'utf8')));
-  else cpSync(src, dest);
-  count++;
+  if (rel.includes('__variants__') || rel.startsWith('__features__')) return;
+  emit(src, rel);
 });
-
-// Framework variant overlay: apps/api/__variants__/<framework>/** -> apps/api/**
+// 2. Framework variant overlay: apps/api/__variants__/<framework>/** -> apps/api/**
 const variantDir = join(TEMPLATES, 'apps', 'api', '__variants__', answers.framework);
-walk(variantDir, (src) => {
-  const dest = join(outDir, 'apps', 'api', relative(variantDir, src));
-  mkdirSync(dirname(dest), { recursive: true });
-  writeFileSync(dest, render(readFileSync(src, 'utf8')));
-  count++;
-});
+walk(variantDir, (src) => emit(src, join('apps', 'api', relative(variantDir, src))));
+// 3. Feature overlays, in a fixed order so ADR numbers are stable.
+for (const [feature, on] of [
+  ['mobile', flags.MOBILE],
+  ['live', flags.LIVE],
+]) {
+  if (!on) continue;
+  const dir = join(TEMPLATES, '__features__', feature);
+  if (existsSync(dir)) walk(dir, (src) => emit(src, relative(dir, src)));
+}
 
 // Record the decisions in the result, so re-runs and /proto-deploy can read them.
 const record = [
@@ -204,11 +294,12 @@ const record = [
 ].join('\n');
 writeFileSync(join(outDir, 'prototype.yaml'), record);
 
-// Executable bits are lost by writeFileSync; restore for scripts.
-for (const f of ['scripts/adr.mjs']) {
+for (const f of ['scripts/adr.mjs', 'scripts/preflight.mjs']) {
   const p = join(outDir, f);
-  if (existsSync(p)) import('node:fs').then((fs) => fs.chmodSync(p, 0o755));
+  if (existsSync(p)) chmodSync(p, 0o755);
 }
+// The ADR index is generated, so generate it now rather than leaving it to the first `make adr`.
+execFileSync(process.execPath, [join(outDir, 'scripts', 'adr.mjs'), 'index'], { cwd: outDir, stdio: 'ignore' });
 
 console.log(`Scaffolded ${count} files into ${outDir}`);
 console.log(JSON.stringify(answers, null, 2));

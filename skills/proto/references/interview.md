@@ -60,6 +60,27 @@ account.
 
 Skip this question entirely in a local session.
 
+## Q4b. Phone app (`mobile`)
+
+> Include an iPhone/Android app? It runs in Expo Go on your phone: no Xcode, no Apple account.
+
+| Option                | Description                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------- |
+| No (Recommended)      | Web only. Add later by re-running with --mobile expo in a fresh checkout, or by hand.             |
+| Yes, Expo             | Adds apps/mobile sharing the API and types, plus live updates (server-sent events) on all clients. |
+
+Default no, because a phone client is a second UI to keep in step and most prototypes do not
+need it on day one. Pick yes when the user mentions a phone, field use, "on site", or React
+Native. Yes turns `live_updates` on; mention that and only ask about it separately if the
+user objects.
+
+## Entity name (`entity`, never a multiple-choice question)
+
+The placeholder domain object is `items` unless the conversation already names one. If the
+user said "vendors", "notes", "tickets", pass `--entity vendors` and say so; do not ask.
+Lowercase plural; the scaffold derives singular and PascalCase forms (vendors -> vendor,
+Vendor; entries -> entry).
+
 ## Q5. Port clash (only when `--probe-ports` found one)
 
 > Port 5432 is in use on this machine (postgres, pid 812). Which should the project use?
@@ -80,6 +101,6 @@ number in `prototype.yaml` is reversible and stopping someone's database is not.
 ## Things not to ask
 
 Node version (22, pinned), package manager (npm workspaces), ORM (Drizzle), linter (Biome),
-test runner (Vitest), ports (3000 API, 5173 web). These have a default and an escape hatch:
+test runner (Vitest), ports (3000 API, 5173 web, 8081 Metro), live updates when mobile is on. These have a default and an escape hatch:
 change them in the generated project and record an ADR. Asking about them turns a
 three-question interview into a ten-question form.

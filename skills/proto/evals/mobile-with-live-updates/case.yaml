@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: mobile-with-live-updates
+expected_outcome: |
+  A monorepo with apps/mobile (Expo) and server-sent events is scaffolded with the entity named visits, ADRs 0007 (mobile) and 0008 (live updates) exist, verification ran including the Metro export and the SSE check, and the report tells the user the Expo SDK and to update Expo Go.

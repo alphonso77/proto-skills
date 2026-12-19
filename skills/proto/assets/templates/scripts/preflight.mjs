@@ -27,6 +27,7 @@ const ports = [
   ['API_PORT', Number(env.API_PORT || 3000)],
   ['WEB_PORT', Number(env.WEB_PORT || 5173)],
   ['Postgres (DATABASE_URL)', dbPort],
+  ...(env.METRO_PORT ? [['METRO_PORT', Number(env.METRO_PORT)]] : []),
 ];
 
 const probe = (port) =>

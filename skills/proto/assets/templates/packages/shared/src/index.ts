@@ -1,12 +1,12 @@
 // Types shared between the API and the web client. Keep this runtime-free.
 
-export interface Item {
+export interface __ENTITY_PASCAL__ {
   id: number;
   name: string;
   createdAt: string; // ISO 8601
 }
 
-export interface CreateItemRequest {
+export interface Create__ENTITY_PASCAL__Request {
   name: string;
 }
 

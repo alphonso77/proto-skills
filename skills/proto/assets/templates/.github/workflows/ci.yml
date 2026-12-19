@@ -34,3 +34,8 @@ jobs:
       - run: npm run db:migrate
       - run: npm test
       - run: npm run build
+__IF_MOBILE__
+      - run: npx expo export --platform ios --output-dir /tmp/export-check
+        working-directory: apps/mobile
+        env: { CI: "1", EXPO_NO_TELEMETRY: "1" }
+__END_IF__

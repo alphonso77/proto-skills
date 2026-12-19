@@ -1,6 +1,11 @@
 # Common tasks. `make help` lists them.
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
+-include .env
+API_PORT ?= __API_PORT__
+__IF_MOBILE__
+METRO_PORT ?= __METRO_PORT__
+__END_IF__
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -34,6 +39,17 @@ dev-docker: preflight ## Build and run the full stack in Docker
 down: ## Stop all containers
 	docker compose --profile full down
 
+__IF_MOBILE__
+# --- Mobile: Expo Go on a phone on the same Wi-Fi ---
+mobile: preflight ## Start Expo for the phone; prints the API URL the phone will use, then a QR code
+	@IP=$$( (route -n get default 2>/dev/null | awk '/interface:/{print $$2}' | xargs -I{} ipconfig getifaddr {} 2>/dev/null) || true ); \
+	[ -n "$$IP" ] || IP=$$(hostname -I 2>/dev/null | awk '{print $$1}'); \
+	export EXPO_PUBLIC_API_URL=$${EXPO_PUBLIC_API_URL:-http://$$IP:$(API_PORT)}; \
+	echo "Phone API URL: $$EXPO_PUBLIC_API_URL   (override: EXPO_PUBLIC_API_URL=... make mobile)"; \
+	npm run start -w @__APP_NAME__/mobile -- --port $(METRO_PORT)
+.PHONY: mobile
+
+__END_IF__
 # --- Quality gates (same as CI) ---
 check: ## Lint, typecheck and test
 	npm run check

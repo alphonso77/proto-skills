@@ -4,8 +4,8 @@
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.items": {
-      "name": "items",
+    "public.__ENTITY__": {
+      "name": "__ENTITY__",
       "schema": "",
       "columns": {
         "id": {

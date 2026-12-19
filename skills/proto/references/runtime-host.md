@@ -32,6 +32,7 @@ CREATE DATABASE <db_name> OWNER <db_name>;
 | `ECONNREFUSED 127.0.0.1:<db port>`                | Postgres not up: `make db-up`. |
 | `make dev` stops with "port 5432 is held by postgres (pid ...)" | A host Postgres owns the port. Either stop it, or change `DB_PORT`-derived values: the port in `DATABASE_URL` and the left side of the `postgres` port mapping in `compose.yaml`. `PREFLIGHT=0 make dev` skips the check. |
 | `/ready` returns 503                              | DB unreachable or migrations not applied; `make migrate`.            |
+| `relation "<entity>" does not exist` right after `make migrate` | The database was used by an earlier scaffold (same migration id, different entity), so the migrator skipped it. Drop it: `docker compose down -v`, then `make db-up && make migrate`. |
 | Vite shows the UI but items fail                  | API not running or on a different port than `vite.config.ts` proxies. |
 | `tsx: command not found`                          | `npm install` did not run at the root; workspaces install from the root. |
 | Tests print "items (needs DATABASE_URL)" skipped  | Expected without a DB; CI runs them against a Postgres service.     |

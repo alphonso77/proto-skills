@@ -9,8 +9,12 @@ Base path: `/api/v1`. JSON in, JSON out. Errors are `{ "error": { "code", "messa
 | ------ | --------------- | ---------------------- | ------------------------------ |
 | GET    | `/health`       | Liveness               | No dependencies touched        |
 | GET    | `/ready`        | Readiness              | Runs `SELECT 1` against the DB |
-| GET    | `/api/v1/items` | List items             | Placeholder entity             |
-| POST   | `/api/v1/items` | Create item `{ name }` | Validated; 201 on success      |
+| GET    | `/api/v1/__ENTITY__`        | List __ENTITY__        | Placeholder entity                    |
+| POST   | `/api/v1/__ENTITY__`        | Create one `{ name }`  | Validated; 201 on success             |
+| DELETE | `/api/v1/__ENTITY__/:id`    | Delete one             | 204; 404 when absent; 400 on a bad id |
+__IF_LIVE__
+| GET    | `/api/v1/__ENTITY__/events` | Server-sent events     | `__ENTITY__-changed` on connect and after every change |
+__END_IF__
 
 ## Conventions
 

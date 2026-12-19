@@ -6,7 +6,7 @@
       "name": "proto-skills",
       "source": "./",
       "description": "Full-stack prototype scaffolder with ADR/design docs, deploy contract and infra generators.",
-      "version": "0.1.2"
+      "version": "0.2.0"
     }
   ]
 }
