@@ -19,16 +19,17 @@ conversation.
 **One command, user scope (your machine):**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alphonso77/proto-skills/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/alphonso77/proto-skills/v0.1.0/install.sh | bash
 ```
 
-Copies the three skills into `~/.claude/skills/`. Pin a tag with `PROTO_SKILLS_REF=v0.1.0`.
+Copies the three skills into `~/.claude/skills/`. The script and the files it downloads are
+pinned to the same release tag; `PROTO_SKILLS_REF=main` overrides for the latest commit.
 Re-run to update, `--uninstall` to remove.
 
 **Cross-agent, from the skills ecosystem CLI** (Claude Code, Codex, Cursor and others):
 
 ```bash
-npx skills add alphonso77/proto-skills            # interactive; add -g for user scope, -y for CI
+npx skills add alphonso77/proto-skills#v0.1.0     # interactive; add -g for user scope, -y for CI
 ```
 
 **As a Claude Code plugin** (namespaced as `/proto-skills:proto`):
@@ -85,6 +86,17 @@ skills/proto-adr/        SKILL.md
 .claude-plugin/          plugin.json, marketplace.json
 install.sh
 ```
+
+## Releasing
+
+Installs are pinned to a tag so a half-finished change on `main` never reaches a user. To cut
+a release:
+
+1. Bump the version in `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, and
+   the `REF` default in `install.sh`.
+2. Update the tag in the two install lines above (`curl ...` and `npx skills add ...#tag`).
+3. Commit, then `git tag -a vX.Y.Z -m "..." && git push origin main vX.Y.Z`.
+4. Optionally `gh release create vX.Y.Z --generate-notes`.
 
 ## Developing the skills
 

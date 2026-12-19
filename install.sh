@@ -2,15 +2,15 @@
 # Install the proto skills into Claude Code.
 #
 #   From a checkout:        ./install.sh                # copies skills/* -> ~/.claude/skills/
-#   One-liner (no clone):   curl -fsSL https://raw.githubusercontent.com/alphonso77/proto-skills/main/install.sh | bash
+#   One-liner (no clone):   curl -fsSL https://raw.githubusercontent.com/alphonso77/proto-skills/v0.1.0/install.sh | bash
 #   Project scope:          ./install.sh --project      # -> ./.claude/skills/ (commit it so cloud sessions see it)
-#   Pin a ref:              PROTO_SKILLS_REF=v0.1.0 ./install.sh
+#   Other ref:              PROTO_SKILLS_REF=main ./install.sh   (default is the pinned release tag)
 #   Remove:                 ./install.sh --uninstall
 #
 set -euo pipefail
 
 REPO="${PROTO_SKILLS_REPO:-alphonso77/proto-skills}"
-REF="${PROTO_SKILLS_REF:-main}"
+REF="${PROTO_SKILLS_REF:-v0.1.0}"   # bumped each release; PROTO_SKILLS_REF=main for the latest commit
 SKILLS=(proto proto-deploy proto-adr)
 
 scope="user"; uninstall=0
