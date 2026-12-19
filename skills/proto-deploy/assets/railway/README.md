@@ -12,3 +12,18 @@ railway up
 
 Secrets to set in the Railway dashboard (never in git): `DATABASE_URL` is injected by the
 Postgres plugin; set `CORS_ORIGINS` to the web app's origin.
+
+## Tear down
+
+Railway bills by usage, so a finished experiment should be deleted, not paused. Order matters
+only if the data matters.
+
+```bash
+railway connect postgres                 # optional: psql shell to inspect or dump first
+railway down                             # remove the current deployment, keep the project
+railway delete                           # delete the whole project: services, Postgres volume, domains
+railway unlink                           # forget the project link stored under ~/.railway
+```
+
+Or in the dashboard: project Settings, Danger zone, Delete project. Nothing in this repo
+changes; `railway.json` and `infra/railway/` are code and stay for the next deploy.

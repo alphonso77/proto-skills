@@ -29,6 +29,14 @@ The web app: deploy as a second service from `apps/web/Dockerfile` with
 `API_UPSTREAM=http://<api-service>.railway.internal:__API_PORT__`, or host the static build on
 any CDN and set `CORS_ORIGINS` accordingly.
 
+## Tear down
+
+One Railway project per prototype, named after the app, so cleanup is always "delete the
+project" with nothing shared. `railway down` removes the deployment; `railway delete` (or
+the dashboard's Danger zone) removes the project with its Postgres volume and domains; dump
+data first with `railway connect postgres` if it matters. Put this in
+`docs/runbooks/railway.md` with the deploy steps.
+
 ## Secrets the user provides
 
 `DATABASE_URL` (from the Railway Postgres plugin), `CORS_ORIGINS`. Nothing else for the

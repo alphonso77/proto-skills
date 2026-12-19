@@ -27,13 +27,16 @@ deploying unless `--apply` is given and the credentials are present.
    accepts this target: leave it. Update `infra/README.md` with the concrete steps for the
    target and bump `Last reviewed` in `docs/design/overview.md` if the container diagram
    changes (it does for AWS: ALB + RDS appear).
-5. **CI.** Add the deploy workflow stub from the assets (`deploy-<target>.yml`) only if the
+5. **Runbook.** Create `docs/runbooks/<target>.md` from the asset README (deploy, secrets to
+   set, tear down) and link it from `docs/README.md`; this is the first entry in `runbooks/`,
+   so add the folder now. Operational how-tos are runbooks, not ADRs.
+6. **CI.** Add the deploy workflow stub from the assets (`deploy-<target>.yml`) only if the
    user wants CI deploys; otherwise mention it as a follow-up.
-6. **Verify what can be verified here.** Railway: `railway.json` is valid JSON and the
+7. **Verify what can be verified here.** Railway: `railway.json` is valid JSON and the
    health path matches the API. AWS: `npm install` in `infra/aws-cdk` and `npx cdk synth`
    if the network allows; otherwise `tsc --noEmit`. Never run `cdk deploy` or
    `railway up` without `--apply` and an explicit confirmation.
-7. **Report**: files added, ADR number, the exact first-deploy commands, and the secrets the
+8. **Report**: files added, ADR number, runbook path, the exact first-deploy commands, and the secrets the
    user must set (names only).
 
 ## Rules
