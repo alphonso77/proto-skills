@@ -19,7 +19,7 @@ conversation.
 **One command, user scope (your machine):**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alphonso77/proto-skills/v0.1.1/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/alphonso77/proto-skills/v0.1.2/install.sh | bash
 ```
 
 Copies the three skills into `~/.claude/skills/`. The script and the files it downloads are
@@ -29,7 +29,7 @@ Re-run to update, `--uninstall` to remove.
 **Cross-agent, from the skills ecosystem CLI** (Claude Code, Codex, Cursor and others):
 
 ```bash
-npx skills add alphonso77/proto-skills#v0.1.1     # interactive; add -g for user scope, -y for CI
+npx skills add alphonso77/proto-skills#v0.1.2     # interactive; add -g for user scope, -y for CI
 ```
 
 **As a Claude Code plugin** (namespaced as `/proto-skills:proto`):

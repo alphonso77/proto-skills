@@ -1,6 +1,6 @@
 {
   "name": "proto-skills",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Scaffold production-minded full-stack prototypes (Node API + Postgres + React) with docs/adr and docs/design from day one; add Railway or AWS infra; record ADRs.",
   "author": { "name": "alphonso77" },
   "homepage": "https://github.com/alphonso77/proto-skills",
