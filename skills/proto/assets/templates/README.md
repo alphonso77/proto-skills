@@ -22,6 +22,9 @@ scripts/        Repo tooling (ADR helper).
 
 ## Run it locally
 
+Ports: API __API_PORT__, web __WEB_PORT__, Postgres __DB_PORT__ (all set in `.env`; `make dev` and
+`make db-up` check they are free first and tell you what holds them if not).
+
 Primary path for this repo: **__RUNTIME_LABEL__**. Both paths are supported.
 
 ### Host runtime (system Node, Postgres in Docker)
@@ -29,7 +32,7 @@ Primary path for this repo: **__RUNTIME_LABEL__**. Both paths are supported.
 ```bash
 nvm use                 # Node __NODE_VERSION__ (see .nvmrc)
 make install env        # deps + .env
-make db-up              # Postgres on localhost:5432
+make db-up              # Postgres on localhost:__DB_PORT__
 make migrate            # apply migrations
 make dev                # API on :__API_PORT__, web on :__WEB_PORT__
 ```

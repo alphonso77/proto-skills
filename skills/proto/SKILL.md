@@ -33,6 +33,7 @@ where the extension seams are: `references/stack.md`.
 | `deploy_target` | `--deploy`            | `railway`, `aws`, `undecided` | `undecided` |
 | `purpose`       | `--purpose "..."`     | one sentence                | ask         |
 | output dir      | `--out`               | path                        | `./<app_name>` (or cwd when empty and named after it) |
+| ports           | `--api-port`, `--web-port`, `--db-port` | numbers            | 3000, 5173, 5432 (or next free, see Step 1) |
 | `--yes`         |                       | accept defaults for anything not given; skip the interview |
 
 Every interview question has a flag. That is deliberate: the interview is the fallback for
@@ -51,6 +52,13 @@ Check the working directory first so you do not ask what the filesystem already 
   you can ask the handoff question in the same interview.
 - **Tooling**: note whether `docker info` succeeds and whether a Postgres is reachable. That
   decides how much of the verification in Step 4 can run here.
+- **Ports**: run `node "<this skill dir>/scripts/scaffold.mjs" --probe-ports` (checks 3000,
+  5173, 5432). A busy port is the single most common first-run failure, usually a host
+  Postgres on 5432. If one is busy: with `--yes`, pick the next free port, pass it as
+  `--api-port`/`--web-port`/`--db-port`, and say so in the report; otherwise fold it into the
+  interview as one question whose options are "use <free port>" (recommended) or "I'll free
+  the port". The generated Makefile re-checks ports before `make dev` and names the process
+  holding one, so a later clash is self-explaining.
 
 ## Step 2: interview, briefly
 
@@ -93,13 +101,21 @@ from `.env.example` so migrations and the DB tests run too. If neither Docker no
 available, run the no-DB form and say plainly in the report that DB-backed tests were skipped
 and will run in CI.
 
+The script prints one line per step and ends with a `verify summary` block: step results,
+vitest totals, ADR statuses, and the path of the full log (`.proto-verify.log`). Read that
+block, not the log, and carry its numbers into your report. Do not pipe the script through
+`tail` or `head`; it is already terse, and it owns the API process it starts so it exits
+cleanly.
+
 When something fails, fix it in the project, re-run, and mention the fix in the report. Do
 not edit the skill's templates from inside a run; note the defect for the skill's maintainer
 instead.
 
 ## Step 5: finish the docs a script cannot write
 
-The seed ADRs 0001-0006 are already filled from the answers. What needs a human sentence:
+The seed ADRs 0001-0006 are already filled from the answers; the verify summary's
+`adr status` line confirms them (0006 is `proposed` when the target is undecided, `accepted`
+otherwise). What needs a human sentence:
 
 - `docs/design/overview.md`: the Purpose paragraph came from `purpose`. Read it back and
   tighten it if the user said more in conversation.
@@ -136,8 +152,9 @@ End with a short report the user can act on without scrolling back:
 ```
 Scaffolded <app_name> at <path>
   framework <x>   runtime <y>   deploy <z>
-Verified: lint, typecheck, <n> tests (<DB tests ran | DB tests skipped: no Postgres here>), build, /health smoke
-Docs: 6 ADRs (0006 <accepted|proposed>), design/overview.md purpose filled
+Verified: lint, typecheck, tests <totals from verify summary> (<DB tests ran | skipped: no Postgres here>), build, /health smoke
+Docs: 6 ADRs (0006 <status from verify summary>), design/overview.md purpose filled
+Ports: <defaults | changed: db 5433 because 5432 is held by postgres (pid ...)>
 Next:
   1. <clone/run commands>
   2. Replace the `items` placeholder with your first real entity (schema -> db:generate -> service -> route -> UI)

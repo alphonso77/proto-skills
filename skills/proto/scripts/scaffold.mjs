@@ -5,9 +5,11 @@
 //
 //   node scaffold.mjs --out ./my-app --app-name my-app --framework fastify --runtime host --deploy railway
 //   node scaffold.mjs --out ./my-app --from prototype.yaml
+//   node scaffold.mjs --probe-ports [3000 5173 5432]   -> JSON: which ports are free on this machine
 //
 // No dependencies: runs with any Node >= 20.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,6 +23,7 @@ const DEFAULTS = {
   deploy_target: 'undecided', // railway | aws | undecided
   api_port: '3000',
   web_port: '5173',
+  db_port: '5432',
   node_version: '22',
   purpose: 'Describe what this app is for and who uses it.',
 };
@@ -60,6 +63,23 @@ function fail(msg) {
   process.exit(1);
 }
 
+// --probe-ports: report whether the default (or given) ports are free, so the skill can
+// pick alternatives before the interview instead of discovering a clash at `make dev`.
+if (process.argv.includes('--probe-ports')) {
+  const given = process.argv.slice(process.argv.indexOf('--probe-ports') + 1).filter((a) => /^\d+$/.test(a));
+  const ports = given.length ? given : [DEFAULTS.api_port, DEFAULTS.web_port, DEFAULTS.db_port];
+  const probe = (port) =>
+    new Promise((res) => {
+      const srv = createServer();
+      srv.once('error', () => res(false));
+      srv.listen(Number(port), '127.0.0.1', () => srv.close(() => res(true)));
+    });
+  const out = {};
+  for (const p of ports) out[p] = (await probe(p)) ? 'free' : 'busy';
+  console.log(JSON.stringify(out));
+  process.exit(0);
+}
+
 const ALIASES = { deploy: 'deploy_target', name: 'app_name', target: 'deploy_target' };
 const KNOWN = new Set([...Object.keys(DEFAULTS), 'out', 'from', 'force']);
 const args = parseArgs(process.argv.slice(2));
@@ -97,6 +117,7 @@ const vars = {
   DB_NAME: dbName,
   API_PORT: answers.api_port,
   WEB_PORT: answers.web_port,
+  DB_PORT: answers.db_port,
   NODE_VERSION: answers.node_version,
   DATE: date,
   PURPOSE: answers.purpose,

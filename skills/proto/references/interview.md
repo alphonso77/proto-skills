@@ -60,6 +60,18 @@ account.
 
 Skip this question entirely in a local session.
 
+## Q5. Port clash (only when `--probe-ports` found one)
+
+> Port 5432 is in use on this machine (postgres, pid 812). Which should the project use?
+
+| Option                     | Description                                                           |
+| -------------------------- | --------------------------------------------------------------------- |
+| Use 5433 (Recommended)     | Scaffold with `--db-port 5433`; `.env`, compose and README all agree. |
+| I'll free the port         | Stop or uninstall the other Postgres; keep the default 5432.          |
+
+Same shape for 3000 and 5173. The recommended option is the free port, because changing a
+number in `prototype.yaml` is reversible and stopping someone's database is not.
+
 ## Free-text answers (ask in chat, one line each)
 
 - `app_name` when the directory does not supply one: "What should the app be called? (lowercase, hyphens)".

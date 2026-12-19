@@ -29,7 +29,8 @@ CREATE DATABASE <db_name> OWNER <db_name>;
 | Symptom                                           | Cause / fix                                                          |
 | ------------------------------------------------- | -------------------------------------------------------------------- |
 | `Invalid configuration: DATABASE_URL: Required`   | No `.env`; `make env`. Scripts load `../../.env` via `--env-file-if-exists`. |
-| `ECONNREFUSED 127.0.0.1:5432`                     | Postgres not up: `make db-up`, or port taken by a host Postgres; change the host port in `compose.yaml` and `.env`. |
+| `ECONNREFUSED 127.0.0.1:<db port>`                | Postgres not up: `make db-up`. |
+| `make dev` stops with "port 5432 is held by postgres (pid ...)" | A host Postgres owns the port. Either stop it, or change `DB_PORT`-derived values: the port in `DATABASE_URL` and the left side of the `postgres` port mapping in `compose.yaml`. `PREFLIGHT=0 make dev` skips the check. |
 | `/ready` returns 503                              | DB unreachable or migrations not applied; `make migrate`.            |
 | Vite shows the UI but items fail                  | API not running or on a different port than `vite.config.ts` proxies. |
 | `tsx: command not found`                          | `npm install` did not run at the root; workspaces install from the root. |

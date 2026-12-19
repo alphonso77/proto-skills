@@ -12,7 +12,10 @@ env: ## Create .env from .env.example if missing
 	@test -f .env || cp .env.example .env
 
 # --- Host runtime: system Node, Postgres from Docker (or your own local server) ---
-db-up: ## Start only Postgres in Docker
+preflight: env ## Check the ports in .env are free (or held by our own containers)
+	@node scripts/preflight.mjs
+
+db-up: preflight ## Start only Postgres in Docker
 	docker compose up -d postgres
 
 db-down: ## Stop Postgres
@@ -21,11 +24,11 @@ db-down: ## Stop Postgres
 migrate: env ## Apply pending migrations
 	npm run db:migrate
 
-dev: env ## Run API and web dev servers on the host (Ctrl-C stops both)
+dev: preflight ## Run API and web dev servers on the host (Ctrl-C stops both)
 	@trap 'kill 0' SIGINT; npm run dev:api & npm run dev:web & wait
 
 # --- Docker runtime: everything in containers ---
-dev-docker: ## Build and run the full stack in Docker
+dev-docker: preflight ## Build and run the full stack in Docker
 	docker compose --profile full up --build
 
 down: ## Stop all containers
@@ -41,4 +44,4 @@ test: ## Run tests
 adr: ## Create a new ADR: make adr title="Use X for Y"
 	npm run adr -- new "$(title)"
 
-.PHONY: help install env db-up db-down migrate dev dev-docker down check test adr
+.PHONY: help install env preflight db-up db-down migrate dev dev-docker down check test adr

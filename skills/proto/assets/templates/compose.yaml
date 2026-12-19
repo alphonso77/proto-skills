@@ -11,7 +11,7 @@ services:
       POSTGRES_PASSWORD: __DB_NAME__
       POSTGRES_DB: __DB_NAME__
     ports:
-      - "5432:5432"
+      - "__DB_PORT__:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
