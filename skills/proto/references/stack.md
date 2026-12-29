@@ -13,7 +13,7 @@ without opening every file.
 ├── compose.yaml            postgres (always) + api/web under profile "full"
 ├── Makefile                dev, dev-docker, db-up, migrate, check, adr ... (`make help`)
 ├── .env.example            the configuration contract; .env is git-ignored
-├── .nvmrc                  22
+├── .nvmrc                  24
 ├── prototype.yaml          answers given at scaffold time (machine-readable decisions)
 ├── .github/workflows/ci.yml  lint, typecheck, migrate, test (real Postgres service), build
 ├── .github/dependabot.yml  npm, actions, docker; minor+patch grouped

@@ -100,7 +100,7 @@ number in `prototype.yaml` is reversible and stopping someone's database is not.
 
 ## Things not to ask
 
-Node version (22, pinned), package manager (npm workspaces), ORM (Drizzle), linter (Biome),
+Node version (24, pinned), package manager (npm workspaces), ORM (Drizzle), linter (Biome),
 test runner (Vitest), ports (3000 API, 5173 web, 8081 Metro), live updates when mobile is on. These have a default and an escape hatch:
 change them in the generated project and record an ADR. Asking about them turns a
 three-question interview into a ten-question form.

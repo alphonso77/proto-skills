@@ -17,10 +17,11 @@ env: ## Create .env from .env.example if missing
 	@test -f .env || cp .env.example .env
 
 # --- Host runtime: system Node, Postgres from Docker (or your own local server) ---
-preflight: env ## Check the ports in .env are free (or held by our own containers)
+preflight: env ## Check the API and web ports in .env are free
 	@node scripts/preflight.mjs
 
-db-up: preflight ## Start only Postgres in Docker
+db-up: env ## Start only Postgres in Docker
+	@node scripts/preflight.mjs db
 	docker compose up -d postgres
 
 db-down: ## Stop Postgres
@@ -33,7 +34,8 @@ dev: preflight ## Run API and web dev servers on the host (Ctrl-C stops both)
 	@trap 'kill 0' SIGINT; npm run dev:api & npm run dev:web & wait
 
 # --- Docker runtime: everything in containers ---
-dev-docker: preflight ## Build and run the full stack in Docker
+dev-docker: env ## Build and run the full stack in Docker
+	@node scripts/preflight.mjs api web db --docker
 	docker compose --profile full up --build
 
 down: ## Stop all containers
@@ -41,7 +43,8 @@ down: ## Stop all containers
 
 __IF_MOBILE__
 # --- Mobile: Expo Go on a phone on the same Wi-Fi ---
-mobile: preflight ## Start Expo for the phone; prints the API URL the phone will use, then a QR code
+mobile: env ## Start Expo for the phone; prints the API URL the phone will use, then a QR code
+	@node scripts/preflight.mjs metro
 	@IP=$$( (route -n get default 2>/dev/null | awk '/interface:/{print $$2}' | xargs -I{} ipconfig getifaddr {} 2>/dev/null) || true ); \
 	[ -n "$$IP" ] || IP=$$(hostname -I 2>/dev/null | awk '{print $$1}'); \
 	export EXPO_PUBLIC_API_URL=$${EXPO_PUBLIC_API_URL:-http://$$IP:$(API_PORT)}; \

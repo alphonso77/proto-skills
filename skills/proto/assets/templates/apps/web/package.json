@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --port __WEB_PORT__",
+    "dev": "vite",
     "build": "tsc -p tsconfig.json && vite build",
-    "preview": "vite preview --port __WEB_PORT__",
+    "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },
