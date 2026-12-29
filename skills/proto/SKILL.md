@@ -57,7 +57,7 @@ Check the working directory first so you do not ask what the filesystem already 
   you can ask the handoff question in the same interview.
 - **Tooling**: note whether `docker info` succeeds and whether a Postgres is reachable. That
   decides how much of the verification in Step 4 can run here.
-- **Node**: `node -v` should match the major the template pins (22). A different Node still
+- **Node**: `node -v` should match the major the template pins (24). A different Node still
   works but re-resolves the lockfile with a different npm; say so in the report if it differs.
 - **Ports**: run `node "<this skill dir>/scripts/scaffold.mjs" --probe-ports` (checks 3000,
   5173, 5432 and 8081 for Metro). A busy port is the single most common first-run failure, usually a host
@@ -78,7 +78,7 @@ only when nothing in the conversation rules it out; the default is no. If the us
 thing the app manages ("vendors", "notes"), pass it as `--entity` instead of asking. Six questions is the
 ceiling before this starts to feel like a tax; the typical run asks three.
 
-Do not ask about things the template already decides well (Node 22, npm workspaces, Drizzle,
+Do not ask about things the template already decides well (Node 24, npm workspaces, Drizzle,
 Biome, Vitest, ports 3000/5173). If the user wants those changed, scaffold first, then change
 them in the project and record an ADR; that keeps the template deterministic.
 

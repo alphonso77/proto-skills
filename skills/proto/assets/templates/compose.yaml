@@ -1,6 +1,8 @@
 # Local development stack.
 #   make db-up          -> only Postgres (use with system Node)
 #   make dev-docker     -> everything in containers (profile "full")
+# API_PORT and WEB_PORT in .env set the host ports. For Postgres, change the mapping below and
+# the port in DATABASE_URL together.
 name: __APP_NAME__
 
 services:
@@ -29,9 +31,9 @@ services:
       NODE_ENV: development
       API_PORT: __API_PORT__
       DATABASE_URL: postgres://__DB_NAME__:__DB_NAME__@postgres:5432/__DB_NAME__
-      CORS_ORIGINS: http://localhost:__WEB_PORT__
+      CORS_ORIGINS: http://localhost:${WEB_PORT:-__WEB_PORT__}
     ports:
-      - "__API_PORT__:__API_PORT__"
+      - "${API_PORT:-__API_PORT__}:__API_PORT__"
     depends_on:
       postgres:
         condition: service_healthy
@@ -44,7 +46,7 @@ services:
       args:
         API_UPSTREAM: http://api:__API_PORT__
     ports:
-      - "__WEB_PORT__:80"
+      - "${WEB_PORT:-__WEB_PORT__}:80"
     depends_on:
       - api
 

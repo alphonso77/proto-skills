@@ -46,7 +46,7 @@ const DEFAULTS = {
   web_port: '5173',
   db_port: '5432',
   metro_port: '8081',
-  node_version: '22',
+  node_version: '24',
   purpose: 'Describe what this app is for and who uses it.',
 };
 const CHOICES = {
@@ -98,12 +98,22 @@ if (process.argv.includes('--probe-ports')) {
   const ports = given.length
     ? given
     : [DEFAULTS.api_port, DEFAULTS.web_port, DEFAULTS.db_port, DEFAULTS.metro_port];
-  const probe = (port) =>
+  const canBind = (port, host) =>
     new Promise((res) => {
       const srv = createServer();
-      srv.once('error', () => res(false));
-      srv.listen(Number(port), '127.0.0.1', () => srv.close(() => res(true)));
+      // Without IPv6 the '::' and '::1' binds fail; that says nothing about the port.
+      srv.once('error', (e) => res(e.code !== 'EADDRINUSE' && e.code !== 'EACCES'));
+      srv.listen(Number(port), host, () => srv.close(() => res(true)));
     });
+  // macOS lets 127.0.0.1:N bind while another process holds *:N (and the reverse), so a
+  // single-address probe misses clashes: Docker publishes on *:N, Vite may hold only [::1]:N.
+  // Keep in step with assets/templates/scripts/preflight.mjs.
+  const probe = async (port) => {
+    for (const host of ['127.0.0.1', '::1', '0.0.0.0', '::']) {
+      if (!(await canBind(port, host))) return false;
+    }
+    return true;
+  };
   const out = {};
   for (const p of ports) out[p] = (await probe(p)) ? 'free' : 'busy';
   console.log(JSON.stringify(out));
